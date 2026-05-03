@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#fff;padding:40px;max-width:820px;margin:0 auto;color:#2c2c2a}
+.doc-title{font-size:17px;font-weight:600;color:#2c2c2a;margin-bottom:3px}
+.doc-meta{font-size:11px;color:#B4B2A9;font-family:'SF Mono',Monaco,monospace;margin-bottom:28px}
+.layer{border:0.5px solid #D3D1C7;border-radius:8px;overflow:hidden}
+.layer.core{border:1.5px solid #D85A30}
+.lh{padding:9px 14px;font-size:12px;font-weight:600;letter-spacing:0.02em;color:#fff;display:flex;align-items:center;gap:8px}
+.lh.gray{background:#888780}
+.lh.teal{background:#1D9E75}
+.lh.purple{background:#7F77DD}
+.lh.coral{background:#D85A30}
+.lh.blue{background:#378ADD}
+.lb{padding:10px 14px 12px;background:#FAFAF8}
+.core .lb{background:#FDF5F2}
+.tag{font-size:10px;padding:1px 7px;border-radius:4px;font-family:'SF Mono',Monaco,monospace;white-space:nowrap}
+.tag-core{background:#FDE8DF;color:#993C1D;border:0.5px solid #F0997B}
+.tag-hard{background:#FEF3E2;color:#854F0B;border:0.5px solid #FAC775}
+.items{font-size:12px;color:#3d3d3a;line-height:1.7;margin-bottom:4px}
+.items:last-child{margin-bottom:0}
+.anote{font-size:11px;font-family:'SF Mono',Monaco,monospace;color:#5F5E5A;line-height:1.7;background:#F1EFE8;border-radius:4px;padding:7px 10px;margin:8px 0 4px;white-space:pre-line}
+.divider{border:none;border-top:0.5px dashed #D3D1C7;margin:8px 0}
+.qs{margin-top:8px;border-top:0.5px solid #EEECEA;padding-top:8px}
+.q{font-size:11px;font-family:'SF Mono',Monaco,monospace;color:#888780;line-height:1.8;padding:1px 0}
+.q::before{content:"❓ "}
+.arrow{display:flex;justify-content:center;height:20px;align-items:center;color:#D3D1C7;font-size:15px}
+.split-label{text-align:center;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#B4B2A9;margin-bottom:6px;font-family:'SF Mono',Monaco,monospace}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.feedback{text-align:right;font-size:11px;font-family:'SF Mono',Monaco,monospace;color:#B4B2A9;margin-top:14px;padding-top:10px;border-top:0.5px dashed #D3D1C7}
+</style>
+</head>
+<body>
+
+<div class="doc-title">ANOX — system architecture</div>
+<div class="doc-meta">internal · draft · may 2026</div>
+
+<div class="layer">
+  <div class="lh gray">Observations — all sources</div>
+  <div class="lb">
+    <p class="items">Telemetry & mission logs · configuration files · hardware state & maintenance history · network & comms logs · environmental context (location, conditions, mission phase) · operator notes</p>
+  </div>
+</div>
+
+<div class="arrow">↓</div>
+
+<div class="layer">
+  <div class="lh teal">Cross-domain data grounding</div>
+  <div class="lb">
+    <p class="items">Parse & normalise across protocols — MAVLink, CCSDS, custom robot formats</p>
+    <p class="items">Extract structured state from unstructured sources via LLM — docs, logs, notes</p>
+    <p class="items">Semantically map each signal to subsystem, component, and state in machine model</p>
+    <p class="items">Unobservable subsystems → marked as unconfirmed, not discarded</p>
+    <div class="qs">
+      <p class="q">How to preserve domain semantics across heterogeneous formats?</p>
+      <p class="q">How to represent environmental signals arriving as free text?</p>
+      <p class="q">Deterministic parsing vs ML-based extraction?</p>
+    </div>
+  </div>
+</div>
+
+<div class="arrow">↓</div>
+
+<div class="layer">
+  <div class="lh purple">Complete machine model (knowledge graph) <span class="tag tag-hard">generalisation problem</span></div>
+  <div class="lb">
+    <p class="items">Subsystems & dependencies — power flow · control signals · data buses · failure propagation paths</p>
+    <p class="items">Configuration & software stack · hardware state & maintenance history · network topology</p>
+    <p class="items">Failure patterns · historical incidents · elimination rules</p>
+    <div class="anote">⚠  Generalisation: this model must work across drones, satellites, and robot fleets
+    without manual re-engineering per domain. Core open problem: what is the
+    invariant structure across machine types, and how much can be learned vs defined?</div>
+    <div class="qs">
+      <p class="q">How is the model bootstrapped for a new machine type?</p>
+      <p class="q">What is the invariant structure across machine types?</p>
+      <p class="q">How much of the ontology can be learned or inferred?</p>
+      <p class="q">How do we keep it current as config and hardware evolves?</p>
+    </div>
+  </div>
+</div>
+
+<div class="arrow">↓</div>
+
+<div class="layer core">
+  <div class="lh coral">Eliminative reasoning engine <span class="tag tag-core">core</span></div>
+  <div class="lb">
+    <p class="items">[1] Generate full hypothesis set — all plausible causes across subsystems and external factors</p>
+    <p class="items">[2] Traverse dependency graph — trace which subsystems can and cannot explain observed state</p>
+    <p class="items">[3] Eliminate — using evidence from power · control · hardware · network · config · environment</p>
+    <p class="items">[4] Reason about unobservables — what cannot be ruled out purely by elimination</p>
+    <p class="items">[5] Rank remaining hypotheses · [6] Conclude — including external causes arrived at by exclusion</p>
+    <hr class="divider">
+    <div class="anote">Deterministic  — dependency traversal · known failure rules · elimination thresholds
+Probabilistic  — ranking under partial evidence · competing hypotheses
+LLM            — extraction + explanation only. NOT the decision engine.</div>
+    <div class="qs">
+      <p class="q">What counts as sufficient evidence to eliminate a cause?</p>
+      <p class="q">How to reason about hypotheses with no observable signal?</p>
+      <p class="q">How to handle competing hypotheses that cannot be distinguished?</p>
+      <p class="q">How to compute confidence from elimination completeness?</p>
+      <p class="q">How to ensure determinism and reproducibility across runs?</p>
+    </div>
+  </div>
+</div>
+
+<div class="arrow">↓</div>
+
+<div class="layer">
+  <div class="lh gray">Diagnostic output</div>
+  <div class="lb">
+    <p class="items">Most likely root cause · confidence score · full elimination chain (what was ruled out and why) · supporting evidence across all subsystems · recommended action</p>
+    <div class="qs">
+      <p class="q">Output standardisation across machine types and domains?</p>
+      <p class="q">How to represent elimination chain in an auditable form?</p>
+    </div>
+  </div>
+</div>
+
+<div class="arrow">↓</div>
+
+<div class="split-label">Deployment split</div>
+<div class="split">
+  <div class="layer">
+    <div class="lh teal">On device (edge) <span class="tag tag-hard">hard unsolved</span></div>
+    <div class="lb">
+      <p class="items">Deterministic elimination rules</p>
+      <p class="items">Dependency graph traversal</p>
+      <p class="items">Local machine model snapshot</p>
+      <p class="items">Small model: explanation only (Phi-3 Mini / Gemma 2B class)</p>
+      <div class="qs">
+        <p class="q">What fits in constrained memory?</p>
+        <p class="q">Minimum model size for quality?</p>
+        <p class="q">Real-time vs post-mission split?</p>
+      </div>
+    </div>
+  </div>
+  <div class="layer">
+    <div class="lh blue">Cloud</div>
+    <div class="lb">
+      <p class="items">Full reasoning engine</p>
+      <p class="items">Complete machine model & updates</p>
+      <p class="items">Learning loop & pattern detection</p>
+      <p class="items">Fleet-level incident aggregation</p>
+      <p class="items">Cross-domain generalisation layer</p>
+    </div>
+  </div>
+</div>
+
+<div class="arrow">↓</div>
+
+<div class="layer">
+  <div class="lh teal">Learning & feedback loop</div>
+  <div class="lb">
+    <p class="items">Store confirmed incident with full elimination chain · update failure patterns + elimination rules + confidence weights · detect recurring causes across fleet and machine types · feed generalisation layer</p>
+    <div class="qs">
+      <p class="q">How to validate a confirmed cause before learning from it?</p>
+      <p class="q">How to avoid learning from bad or mislabelled incidents?</p>
+      <p class="q">How to update the reasoning engine without degrading it?</p>
+      <p class="q">How to transfer failure patterns across machine types?</p>
+    </div>
+  </div>
+</div>
+
+<div class="feedback">↑ feeds back into machine model & reasoning engine</div>
+
+</body>
+</html>
